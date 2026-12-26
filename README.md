@@ -1,6 +1,8 @@
-# GHub Proton Bridge 🖱️⌨️
+# Logitech GHub Proton Bridge 🖱️⌨️
 
 **The real Logitech G HUB, working on Linux.** Your mouse buttons, macros, lighting, and a different profile for each game.
+
+> Unofficial fan project. Not made, approved or supported by Logitech.
 
 Logitech makes G HUB only for Windows and Mac. This project makes the Windows version run on Linux and repairs what does not work there by itself.
 
@@ -38,7 +40,7 @@ You need:
 
 ```bash
 sudo dnf install git make umu-launcher mingw64-gcc python3-evdev xprop
-git clone https://github.com/Empition/ghub-proton-bridge ~/ghub-proton-bridge
+git clone https://github.com/Empition/logitech-ghub-proton-bridge ~/ghub-proton-bridge
 cd ~/ghub-proton-bridge
 ./ghub check
 ./ghub install ~/Downloads/lghub_installer.exe

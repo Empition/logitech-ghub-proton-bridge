@@ -1,5 +1,5 @@
 #!/bin/bash
-# GHub Proton Bridge 0.1: runs the real Logitech G HUB on Linux. See README.md
+# Logitech GHub Proton Bridge 0.1: runs the real Logitech G HUB on Linux. See README.md
 set -u
 HERE=$(dirname "$(readlink -f "$0")")
 DATA=${GHUB_DATA:-${XDG_DATA_HOME:-$HOME/.local/share}/ghub-proton-bridge}
@@ -100,7 +100,7 @@ run_installer() {
 menu_entry() {  # Start menu > Logitech G HUB. Right-click it: Close G HUB completely
   [ -n "${GHUB_DATA:-}" ] && return
   local dir=${XDG_DATA_HOME:-$HOME/.local/share}/applications; mkdir -p "$dir"
-  printf '%s\n' '[Desktop Entry]' Type=Application 'Name=Logitech G HUB' 'Comment=Mouse and keyboard settings (Windows version, GHub Proton Bridge)' \
+  printf '%s\n' '[Desktop Entry]' Type=Application 'Name=Logitech G HUB' 'Comment=Mouse and keyboard settings (Windows version, Logitech GHub Proton Bridge)' \
     "Exec=\"$HERE/ghub\" start" Icon=input-gaming 'Categories=Settings;HardwareSettings;' StartupWMClass=lghub.exe 'Actions=stop;' '' \
     '[Desktop Action stop]' 'Name=Close G HUB completely' "Exec=\"$HERE/ghub\" stop" > "$dir/ghub-proton-bridge.desktop"
 }

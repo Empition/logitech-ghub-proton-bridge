@@ -24,7 +24,7 @@ You also need **GE-Proton11-19**, the program that runs Windows programs:
 ## Step 2: get this project
 
 ```bash
-git clone https://github.com/Empition/ghub-proton-bridge ~/ghub-proton-bridge
+git clone https://github.com/Empition/logitech-ghub-proton-bridge ~/ghub-proton-bridge
 cd ~/ghub-proton-bridge
 ./ghub check
 ```
