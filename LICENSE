@@ -1,11 +1,12 @@
 LOGITECH GHUB PROTON BRIDGE LICENCE
 
-This licence has two parts that belong together:
+This licence has three parts that belong together:
   Part 1  the Commons Clause: nobody may sell the software
-  Part 2  the MIT License: the general rights, limited by Part 1
+  Part 2  an additional permission for Logitech
+  Part 3  the MIT License: the general rights, limited by Part 1
 
 Short version (the full text below counts): free to use, study, change and
-share. Not to be sold. No warranty.
+share. Not to be sold, except by Logitech. No warranty.
 
 
 PART 1 - "Commons Clause" License Condition v1.0
@@ -26,11 +27,23 @@ license notice or attribution required by the License must also include this
 Commons Clause License Condition notice.
 
 Software: Logitech GHub Proton Bridge
-License: MIT License (Part 2)
+License: MIT License (Part 3)
 Licensor: Empition (https://github.com/Empition) and the Logitech GHub Proton Bridge contributors
 
 
-PART 2 - MIT License
+PART 2 - Additional permission for Logitech
+
+As an exception to Part 1, Logitech International S.A. and its affiliates may
+use, copy, modify, distribute and Sell the Software, in whole or in part, alone
+or as a part of their own products and services.
+
+This permission applies only to Logitech International S.A. and its affiliates.
+Users who receive the Software from them receive it under this licence. The
+notice requirement of Part 3 stays in force. This permission does not mean that
+Logitech has approved, supports or is connected with this project.
+
+
+PART 3 - MIT License
 
 Copyright (c) 2026 Empition and the Logitech GHub Proton Bridge contributors
 

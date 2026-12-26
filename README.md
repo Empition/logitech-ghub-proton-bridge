@@ -117,6 +117,13 @@ Frames per second were not compared in a fixed scene.
 
 ## Licence
 
-**Free for the community. Not for sale.** You may use it, read it, change it and share it for free. Nobody may sell it. No warranty. The [full licence](LICENSE) is the MIT License with the Commons Clause, so it is officially "source available" and not "open source".
+**Free for the community. Not for sale.**
+
+- You may use it, read the code, change it, improve it and share it, for free.
+- **Nobody may sell it**, or sell a product or service that is mainly this program.
+- **One exception:** Logitech may use it in its own products, and may sell it.
+- No warranty.
+
+The [full licence](LICENSE) is the MIT License with the Commons Clause and a permission for Logitech. Because it forbids selling, it is officially "source available" and not "open source".
 
 Made by [Empition](https://github.com/Empition) with Claude. Independent project, not made, approved or supported by Logitech. Logitech, Logitech G and G HUB are trademarks of Logitech, used here only to say what this project works with.
