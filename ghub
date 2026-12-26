@@ -1,0 +1,164 @@
+#!/bin/bash
+# GHub Proton Bridge 0.1: runs the real Logitech G HUB on Linux. See README.md
+set -u
+HERE=$(dirname "$(readlink -f "$0")")
+DATA=${GHUB_DATA:-${XDG_DATA_HOME:-$HOME/.local/share}/ghub-proton-bridge}
+CONF=${XDG_CONFIG_HOME:-$HOME/.config}/ghub-proton-bridge
+[ -n "${GHUB_DATA:-}" ] && CONF=$GHUB_DATA/config      # a separate test installation keeps everything in one folder
+TESTED=GE-Proton11-19
+export WINEPREFIX=$DATA/prefix GAMEID=umu-default WINEDEBUG=${WINEDEBUG:--all} WEBKIT_DISABLE_DMABUF_RENDERER=1
+C=$WINEPREFIX/drive_c; APP="$C/Program Files/LGHUB"; HELP=$C/ghub-proton-bridge; GAMES=$CONF/games.txt
+
+say()  { printf '%s\n' "$*"; }
+fail() { printf 'STOP: %s\n' "$*" >&2; exit 1; }
+
+find_proton() {   # PROTONPATH from outside, else the tested version, else the newest GE-Proton that is installed
+  if [ -z "${PROTONPATH:-}" ]; then
+    local d all=()
+    for d in "$HOME/.local/share/Steam/compatibilitytools.d" "$HOME/.steam/root/compatibilitytools.d" "$HOME/.local/share/umu/compatibilitytools"; do
+      [ -d "$d" ] && while IFS= read -r p; do all+=("$p"); done < <(find "$d" -maxdepth 1 -name 'GE-Proton*' | sort -V)
+    done
+    for p in "${all[@]}"; do case ${p##*/} in "$TESTED"*) PROTONPATH=$p; break ;; esac; done
+    [ -z "${PROTONPATH:-}" ] && [ ${#all[@]} -gt 0 ] && PROTONPATH=${all[-1]}
+  fi
+  export PROTONPATH
+  [ -n "${PROTONPATH:-}" ] && [ -x "$PROTONPATH/files/bin/wineserver" ]
+}
+
+find_devices() {  # direct access for the Logitech devices that are plugged in now, as 0x046D/0xC08B,...
+  local h id list=
+  for h in /sys/class/hidraw/*/device/uevent; do
+    id=$(sed -n 's/^HID_ID=[0-9A-F]*:0000\(046D\):0000\([0-9A-F]*\)$/0x\1\/0x\2/p' "$h" 2>/dev/null)
+    [ -n "$id" ] && case ",$list," in *",$id,"*) ;; *) list=${list:+$list,}$id ;; esac
+  done
+  export PROTON_ENABLE_HIDRAW=$list
+}
+
+check() {
+  local bad=0
+  line() { if eval "$2" >/dev/null 2>&1; then say "  OK       $1"; else say "  MISSING  $1   ->  $3"; bad=1; fi; }
+  say "Needed:"
+  line "umu-run (umu-launcher)"       "command -v umu-run"                "install the package umu-launcher"
+  line "GE-Proton"                    "find_proton"                       "install $TESTED, for example with ProtonUp-Qt"
+  line "MinGW compiler"               "command -v x86_64-w64-mingw32-gcc" "Fedora: mingw64-gcc, Debian/Ubuntu: gcc-mingw-w64-x86-64, Arch: mingw-w64-gcc"
+  line "make"                         "command -v make"                   "install make"
+  line "Python 3 with evdev"          "python3 -c 'import evdev'"         "Fedora/Debian/Ubuntu: python3-evdev, Arch: python-evdev"
+  line "xprop"                        "command -v xprop"                  "Fedora: xprop, Debian/Ubuntu: x11-utils, Arch: xorg-xprop"
+  line "virtual keyboard (/dev/uinput)" "[ -w /dev/uinput ]"              "your user may not write to /dev/uinput, see README, Troubleshooting"
+  find_proton; find_devices
+  line "a Logitech device"            "[ -n '$PROTON_ENABLE_HIDRAW' ]"    "plug in the mouse or keyboard"
+  say "Proton:  ${PROTONPATH:-none}$( [[ ${PROTONPATH:-} == *"$TESTED"* ]] || echo "   (tested with $TESTED only)")"
+  say "Devices: ${PROTON_ENABLE_HIDRAW:-none}"
+  return $bad
+}
+
+running() { pgrep -f '[C]:.ghub-proton-bridge.ghub-run\.bat' >/dev/null; }
+our_dll() { cmp -s "$HERE/build/MFSENSORGROUP.dll" "$APP/MFSENSORGROUP.dll"; }
+stop()    { find_proton && "$PROTONPATH/files/bin/wineserver" -k; }
+
+copy_helpers() {  # our own files into the prefix. No file of Logitech is changed.
+  make -s -C "$HERE" || fail "the build did not work"
+  mkdir -p "$HELP" "$CONF"
+  install -m 755 "$HERE/build/MFSENSORGROUP.dll" "$APP/MFSENSORGROUP.dll" || fail "G HUB is not installed in $APP"
+  install -m 755 "$HERE"/build/{apiinfo.dll,keybridge.exe} "$HELP/"
+  install -m 755 "$HERE/build/gamesignal.exe" "$HELP/desktop-signal.exe"
+  install -m 644 "$HERE/windows/ghub-run.bat" "$HELP/"
+  [ -e "$GAMES" ] || printf '# Game program = signal program. Add games with:  ghub add-game Game.exe\n' > "$GAMES"
+  local signal
+  while read -r signal; do install -m 755 "$HERE/build/gamesignal.exe" "$HELP/$signal.exe"; done < <(signals)
+  umu-run reg add 'HKLM\Software\Microsoft\WindowsRuntime\ActivatableClassId\Windows.Foundation.Metadata.ApiInformation' \
+    /v DllPath /t REG_SZ /d 'C:\ghub-proton-bridge\apiinfo.dll' /f >/dev/null 2>&1 || fail "the registry entry was not written"
+}
+run_installer() {
+  local folder=$C/ProgramData/LGHUB installer i
+  stop; sleep 1
+  [ -e "$folder" ] && mv "$folder" "$DATA/installer-leftover-$(date +%s)"      # from an earlier try
+  say; say "Logitech's installer opens now. PLEASE WAIT, do not click yet."
+  PROTON_VERB=waitforexitandrun umu-run "$1" >"$DATA/installer.log" 2>&1 & installer=$!
+  # The installer makes this folder when it opens and wants to delete it when you click INSTALL. Under Proton that
+  # fails ("Installation failed. We were unable to remove this folder"). So we move the folder away first.
+  for ((i = 0; i < 300; i++)); do
+    [ -e "$folder/next.json" ] && break
+    kill -0 $installer 2>/dev/null || return
+    sleep 1
+  done
+  sleep 4
+  [ -e "$folder" ] && mv "$folder" "$DATA/installer-leftover-$(date +%s)"
+  say; say ">>> NOW click INSTALL in Logitech's window, and wait until it is finished."
+  say "    This window goes on by itself then. You do not have to close anything."
+  # At the end the installer starts lghub_agent.exe and waits for it, without end: it cannot run before our files are there.
+  while kill -0 $installer 2>/dev/null; do
+    sleep 3
+    [ -e "$APP/lghub.exe" ] && [ -e "$APP/lghub_agent.exe" ] || continue
+    pgrep -f 'lghub_setup\.exe' >/dev/null || break                                              # installer closed
+    grep -qs 'No agent process detected' "$C"/ProgramData/Logi/GHUB/Logs/installer/*.log && break   # it waits
+    [ -z "$(find "$APP" "$C/ProgramData/LGHUB" -newermt '-60 seconds' -print -quit)" ] && break     # nothing new for a minute
+  done
+  [ -e "$APP/lghub.exe" ] && say && say "Logitech's part is finished. Adding ours ..."
+  sleep 5
+}
+menu_entry() {  # Start menu > Logitech G HUB. Right-click it: Close G HUB completely
+  [ -n "${GHUB_DATA:-}" ] && return
+  local dir=${XDG_DATA_HOME:-$HOME/.local/share}/applications; mkdir -p "$dir"
+  printf '%s\n' '[Desktop Entry]' Type=Application 'Name=Logitech G HUB' 'Comment=Mouse and keyboard settings (Windows version, GHub Proton Bridge)' \
+    "Exec=\"$HERE/ghub\" start" Icon=input-gaming 'Categories=Settings;HardwareSettings;' StartupWMClass=lghub.exe 'Actions=stop;' '' \
+    '[Desktop Action stop]' 'Name=Close G HUB completely' "Exec=\"$HERE/ghub\" stop" > "$dir/ghub-proton-bridge.desktop"
+}
+signals() { sed -n '/^[[:space:]]*#/d; s/^[^=]*=[[:space:]]*\([^[:space:]]*\)[[:space:]]*$/\1/p' "$GAMES" 2>/dev/null; }
+
+case ${1:-start} in
+check) check ;;
+
+install)
+  setup=${2:-}; [ -f "$setup" ] || fail "usage: ghub install /path/to/lghub_installer.exe   (from https://www.logitechg.com/innovation/g-hub.html)"
+  check || fail "install the missing parts first"
+  setup=$(readlink -f "$setup"); mkdir -p "$DATA"
+  if [ ! -e "$APP/lghub.exe" ]; then
+    run_installer "$setup"
+    [ -e "$APP/lghub.exe" ] || fail "G HUB was not installed. See the easy guide: If something goes wrong"
+  fi
+  stop; sleep 2
+  copy_helpers; stop; menu_entry
+  say "Done. Start it from the start menu (Logitech G HUB) or with: $HERE/ghub start" ;;
+
+update) # after a new version of this project, or when a G HUB update removed our files
+  find_proton || fail "GE-Proton not found"; running && fail "close G HUB first: ghub stop"
+  copy_helpers; stop; menu_entry; say "Done." ;;
+
+add-game)
+  program=${2:-}; [[ $program =~ ^[A-Za-z0-9._\ -]+\.[eE][xX][eE]$ ]] || fail "usage: ghub add-game Game.exe   (the program name only, no folder)"
+  [ -d "$HELP" ] || fail "install first"
+  signal=$(printf '%s' "${program%.*}" | tr -c 'A-Za-z0-9_-' '_')-signal
+  if ! grep -qiE "^${program//./\\.}[[:space:]]*=" "$GAMES"; then
+    printf '%s = %s\n' "$program" "$signal" >> "$GAMES"
+  fi
+  install -m 755 "$HERE/build/gamesignal.exe" "$HELP/$signal.exe"
+  say "Added. One step in G HUB, once per game:"
+  say "  Profiles > the game > Settings > Path > ADD, and as file name:  C:\\ghub-proton-bridge\\$signal.exe"
+  say "  (game not in G HUB yet? Profiles > ADD GAMES & APPS > BROWSE, with the same file name)"
+  say "Only once: tick 'Enable profile switching' on the Profiles page. It is off on a new installation."
+  if running; then touch "$HELP/$signal.start"; fi ;;
+
+start)
+  [ -e "$APP/lghub.exe" ] || fail "G HUB is not installed yet: ghub install /path/to/lghub_installer.exe"
+  exec 9>"$DATA/start.lock"; flock -n 9 || { touch "$HELP/show.window"; exit 0; }   # already running: only show the window
+  find_proton || fail "GE-Proton not found"
+  find_devices
+  if ! our_dll; then say "A G HUB update removed our files, putting them back"; copy_helpers; stop; fi
+  rm -f "${HELP:?}"/*.start "${HELP:?}"/*.on "${HELP:?}/show.window"
+  python3 "$HERE/linux/gamefocus.py" "$HELP" "$GAMES" 9>&- & focus=$!
+  python3 "$HERE/linux/keybridge.py" "$HELP" 9>&- & bridge=$!
+  ( sleep 12; touch "$HELP/keybridge.start" "$HELP/desktop-signal.start"
+    signals | while read -r signal; do touch "$HELP/$signal.start"; done ) 9>&- & later=$!
+  trap 'kill $focus $bridge $later 2>/dev/null' EXIT
+  umu-run cmd /c 'C:\ghub-proton-bridge\ghub-run.bat' 9>&- ;;
+
+stop) stop ;;
+
+status)
+  if running; then say "G HUB runs"; else say "G HUB does not run"; fi
+  if pgrep -f '[k]eybridge.py' >/dev/null; then say "Key bridge runs"; fi
+  say "Games:"; sed '/^#/d; s/^/  /' "$GAMES" 2>/dev/null ;;
+
+*) sed -n '2p' "$0"; say "usage: ghub check | install FILE | start | stop | status | add-game Game.exe | update" ;;
+esac
