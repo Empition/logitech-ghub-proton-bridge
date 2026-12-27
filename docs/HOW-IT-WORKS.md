@@ -52,6 +52,8 @@ G502 button > lghub_agent.exe > SendInput > keybridge.exe > 127.0.0.1 > keybridg
 
 - Logitech's own tray program is a WinUI 3 program. We did not try to repair it and use a small one of our own.
 - `tray.exe` shows the icon. A click only writes an empty file: `show.window` (read by `ghub-run.bat`, opens the window) or `stop.all` (read by the `ghub` command, closes everything). It reads the picture from the installed `lghub.exe`.
+- `iconarea.py` waits for the desktop's icon area before the icon starts: the D-Bus name `org.kde.StatusNotifierWatcher`, or an owner of the X11 selection `_NET_SYSTEM_TRAY_S0`. After 60 seconds the icon is tried anyway. GE-Proton announces the icon over D-Bus and repeats that when the desktop's service restarts. If the service is missing at the start, it takes the X11 way and stays there, that is why we wait.
+- Every 20 seconds `ghub` looks whether `tray.exe` still runs and starts it again if not.
 - After its menu closes, it gives the foreground back to the window before, so that the automatic profile stays right.
 - `ghub start --background` writes `no.window`, and `ghub-run.bat` then starts only `lghub_agent.exe`, not the Electron window.
 - `ghub start` compares our files in the prefix with the built ones and renews them after a new version or a G HUB update.

@@ -1,5 +1,5 @@
 #!/bin/bash
-# Logitech GHub Proton Bridge 0.1.2: runs the real Logitech G HUB on Linux. See README.md
+# Logitech GHub Proton Bridge 0.1.3: runs the real Logitech G HUB on Linux. See README.md
 set -u
 HERE=$(dirname "$(readlink -f "$0")")
 DATA=${GHUB_DATA:-${XDG_DATA_HOME:-$HOME/.local/share}/ghub-proton-bridge}
@@ -60,6 +60,8 @@ ours_in_place() {  # false after a G HUB update that removed our files, and afte
     cmp -s "$HERE/windows/ghub-run.bat" "$HELP/ghub-run.bat" || return 1
   for f in apiinfo.dll keybridge.exe tray.exe; do cmp -s "$HERE/build/$f" "$HELP/$f" || return 1; done
 }
+icon_wanted() { [ ! -e "$CONF/no-icon" ]; }
+icon_runs()   { pgrep -f '[C]:.ghub-proton-bridge.tray\.exe' >/dev/null; }
 stop()    { find_proton && "$PROTONPATH/files/bin/wineserver" -k; }
 
 copy_helpers() {  # our own files into the prefix. No file of Logitech is changed.
@@ -166,9 +168,13 @@ start)
   python3 "$HERE/linux/gamefocus.py" "$HELP" "$GAMES" 9>&- & focus=$!
   python3 "$HERE/linux/keybridge.py" "$HELP" 9>&- & bridge=$!
   ( sleep 12; touch "$HELP/keybridge.start" "$HELP/desktop-signal.start"
-    [ -e "$CONF/no-icon" ] || touch "$HELP/tray.start"
     signals | while read -r signal; do touch "$HELP/$signal.start"; done
-    until [ -e "$HELP/stop.all" ]; do sleep 1; done; stop ) 9>&- & later=$!
+    if icon_wanted; then python3 "$HERE/linux/iconarea.py" 60; touch "$HELP/tray.start"; fi      # not before the desktop is ready for it
+    n=0
+    until [ -e "$HELP/stop.all" ]; do
+      sleep 1; n=$((n + 1))
+      if [ $((n % 20)) = 0 ] && icon_wanted && running && ! icon_runs; then touch "$HELP/tray.start"; fi      # the icon was lost: bring it back
+    done; stop ) 9>&- & later=$!
   trap 'kill $focus $bridge $later 2>/dev/null' EXIT
   umu-run cmd /c 'C:\ghub-proton-bridge\ghub-run.bat' 9>&- ;;
 

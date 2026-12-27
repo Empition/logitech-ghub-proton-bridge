@@ -1,6 +1,7 @@
 """Tests without G HUB, without a game and without /dev/uinput. Run: make test"""
 import os
 import json
+import shutil
 import socket
 import sqlite3
 import stat
@@ -14,6 +15,7 @@ import unittest
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "linux"))
 import gamefocus  # noqa: E402
+import iconarea  # noqa: E402
 import keybridge  # noqa: E402
 import processnumbers  # noqa: E402
 from evdev import ecodes as e  # noqa: E402
@@ -37,6 +39,31 @@ class FakeDevice:
 
 def bridge():
     return keybridge.Bridge(FakeDevice(), FakeDevice())
+
+
+class IconArea(unittest.TestCase):
+    def test_which_area_counts(self):
+        yes, no, unknown = (lambda: True), (lambda: False), (lambda: None)
+        self.assertTrue(iconarea.ready(yes, no, "KDE"))
+        self.assertFalse(iconarea.ready(no, yes, "KDE"))              # on KDE, wait for the better one
+        self.assertTrue(iconarea.ready(unknown, yes, "KDE"))          # nobody can ask D-Bus
+        self.assertTrue(iconarea.ready(no, yes, "ubuntu:GNOME"))
+        self.assertFalse(iconarea.ready(no, no, "XFCE"))
+
+    def test_waits_and_gives_up(self):
+        answers = [False, False, True]
+        self.assertTrue(iconarea.wait(5, lambda: answers.pop(0), 0.01))
+        begin = time.monotonic()
+        self.assertFalse(iconarea.wait(0.2, lambda: False, 0.01))
+        self.assertLess(time.monotonic() - begin, 1)
+
+    def test_real_dbus(self):
+        """With and without the service, on a D-Bus of its own."""
+        if not shutil.which("dbus-run-session") or not any(map(shutil.which, iconarea.ASK)):
+            self.skipTest("no D-Bus tools here")
+        code = "import sys; sys.path.insert(0, %r); import iconarea; print(iconarea.dbus_area())" % os.path.join(ROOT, "linux")
+        done = subprocess.run(["dbus-run-session", "--", sys.executable, "-c", code], capture_output=True, text=True, timeout=30)
+        self.assertEqual(done.stdout.strip(), "False", done.stderr)
 
 
 class Keys(unittest.TestCase):
