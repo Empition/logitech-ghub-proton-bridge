@@ -1,6 +1,8 @@
 """Tests without G HUB, without a game and without /dev/uinput. Run: make test"""
 import os
+import json
 import socket
+import sqlite3
 import stat
 import subprocess
 import sys
@@ -13,6 +15,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "linux"))
 import gamefocus  # noqa: E402
 import keybridge  # noqa: E402
+import processnumbers  # noqa: E402
 from evdev import ecodes as e  # noqa: E402
 
 
@@ -108,6 +111,54 @@ class Connection(unittest.TestCase):
         self.talk("right\nK 35 0 72 1\n")
         self.talk("wrong\n")
         self.assertEqual(len(self.bridge.keyboard.events), 2)
+
+
+class ProcessNumbers(unittest.TestCase):
+    SETTINGS = {"applications": {"applications": [
+        {"applicationId": "desktop", "name": "Desktop"},
+        {"applicationId": "a", "name": "Spiel ăü", "processId": 1980, "userPaths": ["C:\\x\\A-signal.exe"]},
+        {"applicationId": "b", "name": "B", "processId": 1964}]}, "profiles": {"profiles": [{"id": "a", "processId": "stays"}]}, "x": 1.5}
+
+    def setUp(self):
+        self.folder = tempfile.TemporaryDirectory()
+        self.addCleanup(self.folder.cleanup)
+        self.db, self.backup = self.folder.name + "/settings.db", self.folder.name + "/backup"
+
+    def write(self, content):
+        c = sqlite3.connect(self.db)
+        with c:
+            c.execute("CREATE TABLE data(_id INTEGER PRIMARY KEY, file BLOB NOT NULL)")
+            c.execute("INSERT INTO data(file) VALUES (?)", (content,))
+        c.close()
+
+    def content(self, path=None):
+        c = sqlite3.connect(path or self.db)
+        try:
+            return c.execute("SELECT file FROM data").fetchone()[0]
+        finally:
+            c.close()
+
+    def test_only_the_numbers_go(self):
+        self.write(json.dumps(self.SETTINGS, indent=2, ensure_ascii=False).encode())
+        self.assertEqual(processnumbers.forget(self.db, self.backup), 2)
+        expected = json.loads(json.dumps(self.SETTINGS))
+        for game in expected["applications"]["applications"]:
+            game.pop("processId", None)
+        self.assertIsInstance(self.content(), bytes)
+        self.assertEqual(self.content(), json.dumps(expected, indent=2, ensure_ascii=False).encode())
+        self.assertEqual(json.loads(self.content(self.backup + "/settings.db")), self.SETTINGS)
+        self.assertEqual(processnumbers.forget(self.db, self.backup), 0)
+
+    def test_strange_files_are_left_alone(self):
+        self.assertEqual(processnumbers.forget(self.db, self.backup), 0)          # no G HUB settings yet
+        self.assertFalse(os.path.exists(self.db))
+        for content in (b"not json", b"[]", b'{"applications": 5}'):
+            if os.path.exists(self.db):
+                os.remove(self.db)
+            self.write(content)
+            answer = subprocess.run([sys.executable, processnumbers.__file__, self.db, self.backup], capture_output=True, text=True)
+            self.assertEqual(answer.returncode, 0, answer.stderr)
+            self.assertEqual(self.content(), content)
 
 
 class Files(unittest.TestCase):

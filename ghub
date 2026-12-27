@@ -1,5 +1,5 @@
 #!/bin/bash
-# Logitech GHub Proton Bridge 0.1.1: runs the real Logitech G HUB on Linux. See README.md
+# Logitech GHub Proton Bridge 0.1.2: runs the real Logitech G HUB on Linux. See README.md
 set -u
 HERE=$(dirname "$(readlink -f "$0")")
 DATA=${GHUB_DATA:-${XDG_DATA_HOME:-$HOME/.local/share}/ghub-proton-bridge}
@@ -161,6 +161,8 @@ start)
   if ! ours_in_place; then say "Putting our files into place"; copy_helpers; stop; fi
   rm -f "${HELP:?}"/*.start "${HELP:?}"/*.on "${HELP:?}/show.window" "${HELP:?}/no.window" "${HELP:?}/stop.all"
   [ "$hidden" ] && touch "$HELP/no.window"
+  # with several games, G HUB could otherwise show the profile of the wrong one. Never while G HUB has the file open
+  pgrep -x lghub_agent.exe >/dev/null || python3 "$HERE/linux/processnumbers.py" "$C/users/steamuser/AppData/Local/LGHUB/settings.db" "$DATA/profile-backup"
   python3 "$HERE/linux/gamefocus.py" "$HELP" "$GAMES" 9>&- & focus=$!
   python3 "$HERE/linux/keybridge.py" "$HELP" 9>&- & bridge=$!
   ( sleep 12; touch "$HELP/keybridge.start" "$HELP/desktop-signal.start"

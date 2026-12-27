@@ -21,6 +21,7 @@ For developers. Versions: G HUB 2026.8 (Electron 43 / Chromium 150), GE-Proton11
 | 7 | "Control" twice | `X11DRV_GetKeyNameText` uses X11 keysym names and cuts off `_L` and `_R` | `src/keynames.c`: own `GetKeyNameTextW` in the agent's import table, in memory |
 | 8 | installer: "unable to remove this folder: C:\ProgramData\LGHUB" | the installer makes this folder when it opens and cannot delete it under Proton (sharing violation) | `ghub install` moves it away before you click INSTALL |
 | 9 | installer shows "Installing" for ever | it waits for `lghub_agent.exe`, which cannot start before repairs 1 and 2 | `ghub install` sees this in the installer's log, closes it and adds our files |
+| 10 | with several games, the profile of the wrong game | `settings.db` keeps a `processId` per game, and Wine gives the same few numbers out again at every start | `linux/processnumbers.py` removes them before each start |
 
 Number 4 is the best explanation we have. We saw that one container works and two do not, and Wine's source fits, but we did not trace the refused call itself.
 
@@ -45,6 +46,7 @@ G502 button > lghub_agent.exe > SendInput > keybridge.exe > 127.0.0.1 > keybridg
 - `gamesignal.exe`, started under the name of each signal, sees its file and makes an invisible window the foreground window of the prefix. Its path is in the game's profile in G HUB, so G HUB switches.
 - `desktop-signal.exe` is in no profile. It is needed because G HUB keeps the last profile when *nothing* is in front.
 - Wine does not bring the same hidden window to the front a second time, so each switch makes a new one.
+- Before each start, `processnumbers.py` removes `processId` from the games in `settings.db` (SQLite, table `data`, JSON in the column `file`), in one transaction. It never runs while `lghub_agent.exe` runs. The settings before the change are in `~/.local/share/ghub-proton-bridge/profile-backup`. To see that it is needed: with four games, the profile was wrong 3 times out of 4 for one of them; without the numbers it was right 10 times out of 10, over two starts.
 
 ## Icon and background start
 

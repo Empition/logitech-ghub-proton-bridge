@@ -100,6 +100,7 @@ It starts 25 seconds after you sign in, without its window. You see the icon nex
 | The installer says "Installation failed" | You clicked INSTALL too early. Click **EXIT**, type the install command again and wait for **NOW click INSTALL**. |
 | G HUB does not start after an update of G HUB | Type `./ghub stop`, then `./ghub update`, then start it again. |
 | The profile does not change | In G HUB under **Profiles**, is **Enable profile switching** ticked? Type `./ghub status`. Is the name of your game right? Is the file name in G HUB right? |
+| The profile of **another** game appears | You have version 0.1.1 or older. [Get a new version](#get-a-new-version). |
 | A button does nothing in the game | Does it work in a text program? Then look into the settings of the game: which key does it want? For example, Left Ctrl and Right Ctrl are different keys. |
 | No icon next to the clock | Some desktops, such as GNOME, have no place for such icons unless you add an extension. G HUB works without it. |
 | A small separate window with only the icon | Your desktop has no place for the icon. Type `./ghub icon off`, then `./ghub stop`, and start G HUB again. |
