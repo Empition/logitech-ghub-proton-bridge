@@ -141,11 +141,14 @@ add-game)
 
 start)
   [ -e "$APP/lghub.exe" ] || fail "G HUB is not installed yet: ghub install /path/to/lghub_installer.exe"
-  exec 9>"$DATA/start.lock"; flock -n 9 || { touch "$HELP/show.window"; exit 0; }   # already running: only show the window
+  hidden=; [ "${2:-}" = --background ] && hidden=1      # without the window, for starting together with Linux
+  exec 9>"$DATA/start.lock"; flock -n 9 || { [ "$hidden" ] || touch "$HELP/show.window"; exit 0; }   # already running: only show the window
   find_proton || fail "GE-Proton not found"
   find_devices
   if ! our_dll; then say "A G HUB update removed our files, putting them back"; copy_helpers; stop; fi
-  rm -f "${HELP:?}"/*.start "${HELP:?}"/*.on "${HELP:?}/show.window"
+  rm -f "${HELP:?}"/*.start "${HELP:?}"/*.on "${HELP:?}/show.window" "${HELP:?}/no.window"
+  install -m 644 "$HERE/windows/ghub-run.bat" "$HELP/"
+  [ "$hidden" ] && touch "$HELP/no.window"
   python3 "$HERE/linux/gamefocus.py" "$HELP" "$GAMES" 9>&- & focus=$!
   python3 "$HERE/linux/keybridge.py" "$HELP" 9>&- & bridge=$!
   ( sleep 12; touch "$HELP/keybridge.start" "$HELP/desktop-signal.start"
@@ -160,5 +163,5 @@ status)
   if pgrep -f '[k]eybridge.py' >/dev/null; then say "Key bridge runs"; fi
   say "Games:"; sed '/^#/d; s/^/  /' "$GAMES" 2>/dev/null ;;
 
-*) sed -n '2p' "$0"; say "usage: ghub check | install FILE | start | stop | status | add-game Game.exe | update" ;;
+*) sed -n '2p' "$0"; say "usage: ghub check | install FILE | start [--background] | stop | status | add-game Game.exe | update" ;;
 esac

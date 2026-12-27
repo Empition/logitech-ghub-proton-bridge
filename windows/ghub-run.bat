@@ -4,6 +4,7 @@ rem and then G HUB's window stays empty ("launch-failed", exit code 39).
 cd /d "C:\Program Files\LGHUB"
 start "" lghub_agent.exe
 ping -n 9 127.0.0.1 >nul
+if exist C:\ghub-proton-bridge\no.window goto wait
 :show
 start "" lghub.exe --disable-gpu --disable-gpu-sandbox --disable-features=RendererAppContainer,WinSboxNoFakeGdiInit,WinSboxZeroAppShim
 :wait
