@@ -1,5 +1,5 @@
 #!/bin/bash
-# Logitech GHub Proton Bridge 0.1: runs the real Logitech G HUB on Linux. See README.md
+# Logitech GHub Proton Bridge 0.1.1: runs the real Logitech G HUB on Linux. See README.md
 set -u
 HERE=$(dirname "$(readlink -f "$0")")
 DATA=${GHUB_DATA:-${XDG_DATA_HOME:-$HOME/.local/share}/ghub-proton-bridge}
@@ -8,6 +8,7 @@ CONF=${XDG_CONFIG_HOME:-$HOME/.config}/ghub-proton-bridge
 TESTED=GE-Proton11-19
 export WINEPREFIX=$DATA/prefix GAMEID=umu-default WINEDEBUG=${WINEDEBUG:--all} WEBKIT_DISABLE_DMABUF_RENDERER=1
 C=$WINEPREFIX/drive_c; APP="$C/Program Files/LGHUB"; HELP=$C/ghub-proton-bridge; GAMES=$CONF/games.txt
+AUTOSTART=${XDG_CONFIG_HOME:-$HOME/.config}/autostart/ghub-proton-bridge.desktop
 
 say()  { printf '%s\n' "$*"; }
 fail() { printf 'STOP: %s\n' "$*" >&2; exit 1; }
@@ -53,7 +54,12 @@ check() {
 }
 
 running() { pgrep -f '[C]:.ghub-proton-bridge.ghub-run\.bat' >/dev/null; }
-our_dll() { cmp -s "$HERE/build/MFSENSORGROUP.dll" "$APP/MFSENSORGROUP.dll"; }
+ours_in_place() {  # false after a G HUB update that removed our files, and after a new version of this project
+  local f
+  cmp -s "$HERE/build/MFSENSORGROUP.dll" "$APP/MFSENSORGROUP.dll" && cmp -s "$HERE/build/gamesignal.exe" "$HELP/desktop-signal.exe" &&
+    cmp -s "$HERE/windows/ghub-run.bat" "$HELP/ghub-run.bat" || return 1
+  for f in apiinfo.dll keybridge.exe tray.exe; do cmp -s "$HERE/build/$f" "$HELP/$f" || return 1; done
+}
 stop()    { find_proton && "$PROTONPATH/files/bin/wineserver" -k; }
 
 copy_helpers() {  # our own files into the prefix. No file of Logitech is changed.
@@ -141,18 +147,24 @@ add-game)
 
 start)
   [ -e "$APP/lghub.exe" ] || fail "G HUB is not installed yet: ghub install /path/to/lghub_installer.exe"
-  hidden=; [ "${2:-}" = --background ] && hidden=1      # without the window, for starting together with Linux
+  hidden=
+  case ${2:-} in
+    "") ;;
+    --background) hidden=1 ;;                 # without the window
+    --login) hidden=1; sleep 25 ;;            # from "ghub autostart on": first let the desktop finish its own start
+    *) fail "usage: ghub start [--background]" ;;
+  esac
   exec 9>"$DATA/start.lock"; flock -n 9 || { [ "$hidden" ] || touch "$HELP/show.window"; exit 0; }   # already running: only show the window
   find_proton || fail "GE-Proton not found"
   find_devices
-  # after a G HUB update, or a new version of this project
-  if ! our_dll || [ ! -e "$HELP/tray.exe" ]; then say "Putting our files into place"; copy_helpers; stop; fi
+  make -s -C "$HERE" || say "The build did not work, going on with the files from before"
+  if ! ours_in_place; then say "Putting our files into place"; copy_helpers; stop; fi
   rm -f "${HELP:?}"/*.start "${HELP:?}"/*.on "${HELP:?}/show.window" "${HELP:?}/no.window" "${HELP:?}/stop.all"
-  install -m 644 "$HERE/windows/ghub-run.bat" "$HELP/"
   [ "$hidden" ] && touch "$HELP/no.window"
   python3 "$HERE/linux/gamefocus.py" "$HELP" "$GAMES" 9>&- & focus=$!
   python3 "$HERE/linux/keybridge.py" "$HELP" 9>&- & bridge=$!
-  ( sleep 12; touch "$HELP/keybridge.start" "$HELP/desktop-signal.start" "$HELP/tray.start"
+  ( sleep 12; touch "$HELP/keybridge.start" "$HELP/desktop-signal.start"
+    [ -e "$CONF/no-icon" ] || touch "$HELP/tray.start"
     signals | while read -r signal; do touch "$HELP/$signal.start"; done
     until [ -e "$HELP/stop.all" ]; do sleep 1; done; stop ) 9>&- & later=$!
   trap 'kill $focus $bridge $later 2>/dev/null' EXIT
@@ -160,10 +172,32 @@ start)
 
 stop) stop ;;
 
+autostart)
+  case ${2:-} in
+  on)
+    [ -e "$APP/lghub.exe" ] || fail "install G HUB first"
+    mkdir -p "${AUTOSTART%/*}"
+    printf '%s\n' '[Desktop Entry]' Type=Application 'Name=Logitech G HUB' 'Comment=Starts without its window, 25 seconds after signing in' \
+      "Exec=${GHUB_DATA:+env \"GHUB_DATA=$GHUB_DATA\" }\"$HERE/ghub\" start --login" Icon=input-gaming > "$AUTOSTART"
+    say "G HUB now starts by itself, without its window, 25 seconds after you sign in." ;;
+  off) rm -f "$AUTOSTART"; say "G HUB no longer starts by itself." ;;
+  *) if [ -e "$AUTOSTART" ]; then say "Autostart is on"; else say "Autostart is off"; fi; say "Change it: ghub autostart on | off" ;;
+  esac ;;
+
+icon)
+  case ${2:-} in
+  on)  rm -f "$CONF/no-icon"; say "The icon next to the clock is on, from the next start of G HUB." ;;
+  off) mkdir -p "$CONF"; touch "$CONF/no-icon"; say "The icon next to the clock is off, from the next start of G HUB." ;;
+  *) fail "usage: ghub icon on | off" ;;
+  esac ;;
+
+version) sed -n '2s/^# \(.*\): .*/\1/p' "$0" ;;
+
 status)
+  "$0" version
   if running; then say "G HUB runs"; else say "G HUB does not run"; fi
   if pgrep -f '[k]eybridge.py' >/dev/null; then say "Key bridge runs"; fi
   say "Games:"; sed '/^#/d; s/^/  /' "$GAMES" 2>/dev/null ;;
 
-*) sed -n '2p' "$0"; say "usage: ghub check | install FILE | start [--background] | stop | status | add-game Game.exe | update" ;;
+*) sed -n '2p' "$0"; say "usage: ghub check | install FILE | start [--background] | stop | status | add-game Game.exe | autostart on|off | icon on|off | update | version" ;;
 esac

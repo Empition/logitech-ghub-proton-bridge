@@ -156,9 +156,9 @@ class Files(unittest.TestCase):
 
 
 class Command(unittest.TestCase):
-    def run_ghub(self, folder, *args):
+    def run_ghub(self, folder, *args, **env):
         return subprocess.run([os.path.join(ROOT, "ghub"), *args], capture_output=True, text=True,
-                              env={**os.environ, "GHUB_DATA": folder})
+                              env={**os.environ, "GHUB_DATA": folder, **env})
 
     def test_add_game(self):
         with tempfile.TemporaryDirectory() as d:
@@ -177,6 +177,25 @@ class Command(unittest.TestCase):
             r = self.run_ghub(d, "start")
             self.assertEqual(r.returncode, 1)
             self.assertIn("not installed", r.stderr)
+
+    def test_autostart_icon_and_version(self):
+        with tempfile.TemporaryDirectory() as d:
+            home = {"XDG_CONFIG_HOME": os.path.join(d, "conf ig")}
+            entry = os.path.join(d, "conf ig/autostart/ghub-proton-bridge.desktop")
+            self.assertEqual(self.run_ghub(d, "autostart", "on", **home).returncode, 1)     # not installed yet
+            program = os.path.join(d, "prefix/drive_c/Program Files/LGHUB")
+            os.makedirs(program)
+            open(os.path.join(program, "lghub.exe"), "w").close()
+            self.assertEqual(self.run_ghub(d, "autostart", "on", **home).returncode, 0)
+            self.assertIn(f'Exec=env "GHUB_DATA={d}" "{ROOT}/ghub" start --login\n', read(entry))
+            self.assertIn("is on", self.run_ghub(d, "autostart", **home).stdout)
+            self.run_ghub(d, "autostart", "off", **home)
+            self.assertFalse(os.path.exists(entry))
+            self.run_ghub(d, "icon", "off")
+            self.assertTrue(os.path.exists(os.path.join(d, "config/no-icon")))
+            self.run_ghub(d, "icon", "on")
+            self.assertFalse(os.path.exists(os.path.join(d, "config/no-icon")))
+            self.assertRegex(self.run_ghub(d, "version").stdout, r"^Logitech GHub Proton Bridge \d+\.\d+(\.\d+)?\n$")
 
 
 if __name__ == "__main__":

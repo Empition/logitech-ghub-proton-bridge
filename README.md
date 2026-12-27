@@ -12,6 +12,8 @@ Logitech makes G HUB only for Windows and Mac. This project makes the Windows ve
 - G HUB **changes the profile by itself** when you start playing, and back when you stop.
 - You set up your **lighting**, as on Windows.
 - Clear names: **Left Ctrl** and **Right Ctrl**, instead of twice "Control".
+- An **icon next to the clock** shows that G HUB is running, also when its window is closed.
+- If you like, G HUB **starts by itself** when you sign in.
 
 ## How it works, in one picture
 
@@ -20,6 +22,10 @@ Logitech makes G HUB only for Windows and Mac. This project makes the Windows ve
 And your profile follows what you are doing:
 
 ![Game in front: game profile. Anything else in front: desktop profile.](docs/automatic-profile.svg)
+
+The icon next to the clock:
+
+![Left click opens the G HUB window. Right click shows a small menu with Close completely.](docs/icon.svg)
 
 ## Is it for me?
 
@@ -54,6 +60,7 @@ You also need **GE-Proton11-19** and `lghub_installer.exe` from [Logitech's webs
 ## Good to know
 
 - **Close the G HUB window while you play.** Your buttons keep working, and your PC has about 2 GB more free memory.
+- **Start it together with Linux:** type `./ghub autostart on`. It then starts without its window, 25 seconds after you sign in. `./ghub autostart off` ends that.
 - **It hardly uses your processor:** about 0.5 % on our PC. The graphics card had the same load with and without it.
 - **Online games:** one button for one key is normally fine. **Macros that repeat or play by themselves can break the rules of a game and cost you your account.** Use them in single player.
 - **Your profiles** are in `~/.local/share/ghub-proton-bridge`. Include that folder in your backup.
@@ -64,6 +71,7 @@ You also need **GE-Proton11-19** and `lghub_installer.exe` from [Logitech's webs
 |---|---|
 | Buttons in games, automatic profiles, clear key names | ✅ works |
 | Lighting | ✅ works (seen on the G513) |
+| Icon next to the clock, starting together with Linux | ✅ works (KDE Plasma). ❔ not tested on other desktops |
 | Short macros (double click, key combinations) | ❔ should work, please report |
 | Long macros | ❔ not tested |
 | Wireless devices, headsets, webcams, wheels | ❔ not tested |
@@ -74,7 +82,7 @@ You also need **GE-Proton11-19** and `lghub_installer.exe` from [Logitech's webs
 
 # For IT professionals
 
-Don't trust it, check it. About 600 lines of source code, **no ready-made programs, no Logitech files**, no telemetry. The Windows parts are built on your PC with MinGW.
+Don't trust it, check it. About 750 lines of source code, **no ready-made programs, no Logitech files**, no telemetry. The Windows parts are built on your PC with MinGW.
 
 | Document | Content |
 |---|---|
@@ -97,9 +105,12 @@ It was written with Claude and has **not** had an independent security review. I
 ./ghub install FILE        install G HUB with Logitech's installer
 ./ghub start | stop        start or show the window | close everything
 ./ghub start --background  start without the window
+./ghub autostart on | off  start by itself when you sign in, or not
+./ghub icon on | off       the icon next to the clock
 ./ghub add-game Game.exe   prepare a game for the automatic profile
 ./ghub status              what is running, which games are known
 ./ghub update              put our files in again
+./ghub version             which version of this project
 ```
 
 ### Measured load

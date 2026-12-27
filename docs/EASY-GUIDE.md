@@ -82,6 +82,16 @@ You do this once for each game. The example is Red Dead Redemption 2.
 - **The G icon next to the clock** shows that G HUB is running. Click it to see the window again. Right-click it > **Close completely** to stop everything.
 - **You can also close it completely here:** right-click **Logitech G HUB** in the start menu > **Close G HUB completely**. Your special buttons then stop working.
 
+![Left click opens the window, right click shows the menu](icon.svg)
+
+**Shall G HUB start by itself when you sign in?** Type this once:
+
+```bash
+~/ghub-proton-bridge/ghub autostart on
+```
+
+It starts 25 seconds after you sign in, without its window. You see the icon next to the clock. To end this, type the same with `off`. In KDE you also find it in **System Settings > Autostart**.
+
 ## If something goes wrong
 
 | What you see | What to do |
@@ -91,7 +101,9 @@ You do this once for each game. The example is Red Dead Redemption 2.
 | G HUB does not start after an update of G HUB | Type `./ghub stop`, then `./ghub update`, then start it again. |
 | The profile does not change | In G HUB under **Profiles**, is **Enable profile switching** ticked? Type `./ghub status`. Is the name of your game right? Is the file name in G HUB right? |
 | A button does nothing in the game | Does it work in a text program? Then look into the settings of the game: which key does it want? For example, Left Ctrl and Right Ctrl are different keys. |
-| Something else | [Tell us](../CONTRIBUTING.md) what you did and what you saw. |
+| No icon next to the clock | Some desktops, such as GNOME, have no place for such icons unless you add an extension. G HUB works without it. |
+| A small separate window with only the icon | Your desktop has no place for the icon. Type `./ghub icon off`, then `./ghub stop`, and start G HUB again. |
+| Something else | [Tell us](../CONTRIBUTING.md) what you did and what you saw, and what `./ghub version` answers. |
 
 ## Get a new version
 
@@ -106,7 +118,7 @@ Your profiles stay as they are.
 
 ## Remove it
 
-1. Type `~/ghub-proton-bridge/ghub stop`
+1. Type `~/ghub-proton-bridge/ghub autostart off` and then `~/ghub-proton-bridge/ghub stop`
 2. Delete these folders. **Your G HUB profiles are in the first one**, so copy it if you want to keep them:
    - `~/.local/share/ghub-proton-bridge`
    - `~/.config/ghub-proton-bridge`

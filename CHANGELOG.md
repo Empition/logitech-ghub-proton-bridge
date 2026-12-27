@@ -1,12 +1,13 @@
 # Changelog
 
-## After 0.1
+## 0.1.1
 
-New name: Logitech GHub Proton Bridge. Licence: Logitech is allowed to sell it, nobody else.
-
-- New: a **G HUB icon next to the clock** while G HUB runs, also when its window is closed. Left click: open. Right click: close completely.
-- New: `ghub start --background` starts G HUB without its window, for example together with Linux.
-- Repaired: a small helper program (`xprop`) stayed open after G HUB was closed.
+- New: an **icon next to the clock** while G HUB runs, also when its window is closed. Left click: open. Right click: close completely. `ghub icon off` hides it.
+- New: `ghub autostart on` starts G HUB by itself when you sign in, without its window.
+- New: `ghub start --background` starts it without its window. `ghub version` shows the version.
+- Better: after a new version of this project, `ghub start` puts the new files into place by itself.
+- Repaired: a small helper program (`xprop`) stayed open after G HUB was closed, and could block the next automatic start.
+- New name: Logitech GHub Proton Bridge. Licence: Logitech is allowed to sell it, nobody else.
 
 ## 0.1
 

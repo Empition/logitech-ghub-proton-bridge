@@ -43,9 +43,16 @@ G502 button > lghub_agent.exe > SendInput > keybridge.exe > 127.0.0.1 > keybridg
 - `gamefocus.py` runs `xprop -root -spy _NET_ACTIVE_WINDOW` and reads `WM_CLASS`. For Proton games that is the program name in lower case.
 - It creates `<signal>.on` for the program in front, and removes the others.
 - `gamesignal.exe`, started under the name of each signal, sees its file and makes an invisible window the foreground window of the prefix. Its path is in the game's profile in G HUB, so G HUB switches.
-- `tray.exe` shows the icon next to the clock. A click only writes a file: `show.window` (read by `ghub-run.bat`, opens the window) or `stop.all` (read by the `ghub` command, closes everything). It reads the picture from the installed `lghub.exe`.
 - `desktop-signal.exe` is in no profile. It is needed because G HUB keeps the last profile when *nothing* is in front.
 - Wine does not bring the same hidden window to the front a second time, so each switch makes a new one.
+
+## Icon and background start
+
+- Logitech's own tray program is a WinUI 3 program. We did not try to repair it and use a small one of our own.
+- `tray.exe` shows the icon. A click only writes an empty file: `show.window` (read by `ghub-run.bat`, opens the window) or `stop.all` (read by the `ghub` command, closes everything). It reads the picture from the installed `lghub.exe`.
+- After its menu closes, it gives the foreground back to the window before, so that the automatic profile stays right.
+- `ghub start --background` writes `no.window`, and `ghub-run.bat` then starts only `lghub_agent.exe`, not the Electron window.
+- `ghub start` compares our files in the prefix with the built ones and renews them after a new version or a G HUB update.
 
 ## Folders
 
@@ -54,6 +61,7 @@ G502 button > lghub_agent.exe > SendInput > keybridge.exe > 127.0.0.1 > keybridg
 | `~/.local/share/ghub-proton-bridge/prefix` | the Proton prefix with G HUB, its profiles and our helpers in `drive_c/ghub-proton-bridge` |
 | `~/.config/ghub-proton-bridge/games.txt` | the games |
 | `~/.local/share/applications/ghub-proton-bridge.desktop` | the start menu entry |
+| `~/.config/autostart/ghub-proton-bridge.desktop` | only after `ghub autostart on` |
 
 `GHUB_DATA=/some/folder ./ghub install ...` makes a separate installation that keeps everything in that folder. `PROTONPATH` chooses another Proton.
 
