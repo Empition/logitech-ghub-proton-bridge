@@ -60,7 +60,7 @@ copy_helpers() {  # our own files into the prefix. No file of Logitech is change
   make -s -C "$HERE" || fail "the build did not work"
   mkdir -p "$HELP" "$CONF"
   install -m 755 "$HERE/build/MFSENSORGROUP.dll" "$APP/MFSENSORGROUP.dll" || fail "G HUB is not installed in $APP"
-  install -m 755 "$HERE"/build/{apiinfo.dll,keybridge.exe} "$HELP/"
+  install -m 755 "$HERE"/build/{apiinfo.dll,keybridge.exe,tray.exe} "$HELP/"
   install -m 755 "$HERE/build/gamesignal.exe" "$HELP/desktop-signal.exe"
   install -m 644 "$HERE/windows/ghub-run.bat" "$HELP/"
   [ -e "$GAMES" ] || printf '# Game program = signal program. Add games with:  ghub add-game Game.exe\n' > "$GAMES"
@@ -145,14 +145,16 @@ start)
   exec 9>"$DATA/start.lock"; flock -n 9 || { [ "$hidden" ] || touch "$HELP/show.window"; exit 0; }   # already running: only show the window
   find_proton || fail "GE-Proton not found"
   find_devices
-  if ! our_dll; then say "A G HUB update removed our files, putting them back"; copy_helpers; stop; fi
-  rm -f "${HELP:?}"/*.start "${HELP:?}"/*.on "${HELP:?}/show.window" "${HELP:?}/no.window"
+  # after a G HUB update, or a new version of this project
+  if ! our_dll || [ ! -e "$HELP/tray.exe" ]; then say "Putting our files into place"; copy_helpers; stop; fi
+  rm -f "${HELP:?}"/*.start "${HELP:?}"/*.on "${HELP:?}/show.window" "${HELP:?}/no.window" "${HELP:?}/stop.all"
   install -m 644 "$HERE/windows/ghub-run.bat" "$HELP/"
   [ "$hidden" ] && touch "$HELP/no.window"
   python3 "$HERE/linux/gamefocus.py" "$HELP" "$GAMES" 9>&- & focus=$!
   python3 "$HERE/linux/keybridge.py" "$HELP" 9>&- & bridge=$!
-  ( sleep 12; touch "$HELP/keybridge.start" "$HELP/desktop-signal.start"
-    signals | while read -r signal; do touch "$HELP/$signal.start"; done ) 9>&- & later=$!
+  ( sleep 12; touch "$HELP/keybridge.start" "$HELP/desktop-signal.start" "$HELP/tray.start"
+    signals | while read -r signal; do touch "$HELP/$signal.start"; done
+    until [ -e "$HELP/stop.all" ]; do sleep 1; done; stop ) 9>&- & later=$!
   trap 'kill $focus $bridge $later 2>/dev/null' EXIT
   umu-run cmd /c 'C:\ghub-proton-bridge\ghub-run.bat' 9>&- ;;
 

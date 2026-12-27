@@ -1,6 +1,6 @@
 # How to check this project
 
-No ready-made programs are in this repository, only source code. `make` builds the four Windows files on your PC.
+No ready-made programs are in this repository, only source code. `make` builds the five Windows files on your PC.
 
 ## What each file does
 
@@ -11,6 +11,7 @@ No ready-made programs are in this repository, only source code. `make` builds t
 | `linux/gamefocus.py` | Linux | sees which program is in front | reads the window's program name, writes empty `.on` files in the G HUB folder |
 | `src/keybridge.c` | Proton | passes G HUB's keys to `keybridge.py` | 127.0.0.1 |
 | `src/gamesignal.c` | Proton | invisible window that stands for a game | nothing else |
+| `src/tray.c` | Proton | the icon next to the clock, writes a small file when you click it | nothing else |
 | `src/apiinfo.c` | Proton | answers "no" to "does this Windows have ...?" | nothing else |
 | `src/mfsensorgroup.c` | Proton | stand-in for a missing Windows file | nothing else |
 | `src/keynames.c` | Proton | clear key names | one entry in G HUB's memory, no file |

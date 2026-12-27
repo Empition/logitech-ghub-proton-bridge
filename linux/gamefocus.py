@@ -6,6 +6,7 @@ Reads only the program name (WM_CLASS) of the window in front. No titles, no con
 """
 import os
 import re
+import signal
 import subprocess
 import sys
 
@@ -41,6 +42,7 @@ def switch(folder, signals, wanted):
 
 
 def main():
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))      # so that xprop is closed too, see finally
     folder, games_file = sys.argv[1:3]
     last = None
     watch = subprocess.Popen(["xprop", "-root", "-spy", "_NET_ACTIVE_WINDOW"], stdout=subprocess.PIPE, text=True, bufsize=1)
@@ -53,6 +55,7 @@ def main():
                 switch(folder, set(games.values()) | {DESKTOP}, wanted)
     finally:
         watch.terminate()
+        watch.wait()
 
 
 if __name__ == "__main__":

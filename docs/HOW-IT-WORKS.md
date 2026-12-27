@@ -43,6 +43,7 @@ G502 button > lghub_agent.exe > SendInput > keybridge.exe > 127.0.0.1 > keybridg
 - `gamefocus.py` runs `xprop -root -spy _NET_ACTIVE_WINDOW` and reads `WM_CLASS`. For Proton games that is the program name in lower case.
 - It creates `<signal>.on` for the program in front, and removes the others.
 - `gamesignal.exe`, started under the name of each signal, sees its file and makes an invisible window the foreground window of the prefix. Its path is in the game's profile in G HUB, so G HUB switches.
+- `tray.exe` shows the icon next to the clock. A click only writes a file: `show.window` (read by `ghub-run.bat`, opens the window) or `stop.all` (read by the `ghub` command, closes everything). It reads the picture from the installed `lghub.exe`.
 - `desktop-signal.exe` is in no profile. It is needed because G HUB keeps the last profile when *nothing* is in front.
 - Wine does not bring the same hidden window to the front a second time, so each switch makes a new one.
 

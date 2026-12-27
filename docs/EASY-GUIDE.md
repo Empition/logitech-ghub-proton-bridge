@@ -79,7 +79,8 @@ You do this once for each game. The example is Red Dead Redemption 2.
 
 - **Start:** start menu > **Logitech G HUB**. Click it again to see the window again.
 - **While you play:** close the window with the X. Your buttons keep working.
-- **Close it completely:** right-click **Logitech G HUB** in the start menu > **Close G HUB completely**. Your special buttons then stop working.
+- **The G icon next to the clock** shows that G HUB is running. Click it to see the window again. Right-click it > **Close completely** to stop everything.
+- **You can also close it completely here:** right-click **Logitech G HUB** in the start menu > **Close G HUB completely**. Your special buttons then stop working.
 
 ## If something goes wrong
 

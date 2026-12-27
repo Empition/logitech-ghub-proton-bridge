@@ -6,6 +6,7 @@ import subprocess
 import sys
 import tempfile
 import threading
+import time
 import unittest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -129,6 +130,29 @@ class Files(unittest.TestCase):
             gamefocus.switch(d, signals, "RDR2-signal")
             gamefocus.switch(d, signals, gamefocus.DESKTOP)
             self.assertEqual([x for x in os.listdir(d) if x.endswith(".on")], ["desktop-signal.on"])
+
+    def test_nothing_left_behind(self):
+        """When G HUB is closed, the xprop that gamefocus.py started must end too."""
+        with tempfile.TemporaryDirectory() as d:
+            fake, pid = os.path.join(d, "xprop"), os.path.join(d, "pid")
+            with open(fake, "w") as f:
+                f.write(f"#!/bin/sh\necho $$ > {pid}.new; mv {pid}.new {pid}\nexec sleep 30\n")
+            os.chmod(fake, 0o755)
+            p = subprocess.Popen([sys.executable, os.path.join(ROOT, "linux/gamefocus.py"), d, os.path.join(d, "games.txt")],
+                                 env={**os.environ, "PATH": d + ":" + os.environ["PATH"]})
+            for _ in range(100):
+                if os.path.exists(pid):
+                    break
+                time.sleep(0.05)
+            time.sleep(0.2)
+            p.terminate()
+            p.wait(5)
+            for _ in range(20):
+                if not os.path.exists(f"/proc/{read(pid).strip()}"):
+                    return
+                time.sleep(0.1)
+            os.kill(int(read(pid)), 9)
+            self.fail("xprop is still running")
 
 
 class Command(unittest.TestCase):

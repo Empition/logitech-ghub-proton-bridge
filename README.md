@@ -96,6 +96,7 @@ It was written with Claude and has **not** had an independent security review. I
 ./ghub check               what is missing?
 ./ghub install FILE        install G HUB with Logitech's installer
 ./ghub start | stop        start or show the window | close everything
+./ghub start --background  start without the window
 ./ghub add-game Game.exe   prepare a game for the automatic profile
 ./ghub status              what is running, which games are known
 ./ghub update              put our files in again
